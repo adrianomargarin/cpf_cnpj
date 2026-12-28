@@ -56,7 +56,7 @@ def test_cnpj_all_zeros_keeps_0_1_4_result() -> None:
 
 
 def test_cnpj_format_cleans_first() -> None:
-    # 0.1.4 returned "65..02/5.86-1/" for a masked input.
+    # 0.1.4 returned "65..02.5.8/61/0-00" for a masked input.
     assert Cnpj("65.025.861/0001-70").format() == "65.025.861/0001-70"
 
 
@@ -85,7 +85,7 @@ def test_cnpj_calculating_digits_raise_on_bad_characters(value: str) -> None:
 
 
 def test_cpf_format_cleans_first() -> None:
-    # 0.1.4 returned "010..78-7.4" for a masked input.
+    # 0.1.4 returned "010..78.7.4-00" for a masked input.
     assert Cpf("010.787.400-89").format() == "010.787.400-89"
 
 

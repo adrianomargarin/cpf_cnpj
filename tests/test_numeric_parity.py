@@ -177,3 +177,11 @@ def test_cnpj_with_letters_raised_in_0_1_4_and_now_validates() -> None:
     with pytest.raises(ValueError, match="invalid literal"):
         OLD.Cnpj("12ABC34501DE35").validate()
     assert Cnpj("12ABC34501DE35").validate() is True
+
+
+def test_format_of_masked_input_changed_on_purpose() -> None:
+    # 0.1.4 sliced the raw input; format() now cleans it first.
+    assert OLD.Cpf("010.787.400-89").format() == "010..78.7.4-00"
+    assert Cpf("010.787.400-89").format() == "010.787.400-89"
+    assert OLD.Cnpj("65.025.861/0001-70").format() == "65..02.5.8/61/0-00"
+    assert Cnpj("65.025.861/0001-70").format() == "65.025.861/0001-70"
