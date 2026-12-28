@@ -1,4 +1,4 @@
-## v1.0.0 (unreleased)
+## v1.0.0
 
 First release since 2014: the package is rewritten for Python 3, supports the
 alphanumeric CNPJ and is now published on PyPI as `cpf-cnpj-br` (the import
