@@ -8,7 +8,8 @@ characters may be digits ``0-9`` or uppercase letters ``A-Z``; the 2 check
 digits are still numeric. Both formats coexist and share one modulo 11
 algorithm in which every character is worth its ASCII code minus 48: digits
 keep their face value (``"7"`` is 7) and letters go from ``"A"`` = 17 to
-``"Z"`` = 42. Purely numeric CNPJs therefore validate exactly as before.
+``"Z"`` = 42, so the check digits of purely numeric CNPJs are the same as
+before.
 
 Sources:
 
@@ -101,25 +102,28 @@ def calculate_cnpj_check_digits(base: str) -> str:
     return f"{first}{second}"
 
 
-def validate_cnpj(value: str, *, strict: bool = False) -> bool:
+def validate_cnpj(value: str, *, strict: bool = True) -> bool:
     """Return ``True`` if ``value`` is a valid numeric or alphanumeric CNPJ.
 
-    The mask is optional. By default lowercase letters are accepted (they are
-    uppercased first) and only the check digits are verified, so every
-    numeric CNPJ gets the same result as in 0.1.x.
+    The mask is optional. By default (``strict=True``) the official Receita
+    Federal rules apply: letters must be uppercase, and numeric CNPJs whose
+    first 12 digits are all the same (such as ``00.000.000/0000-00``) are
+    rejected, like the official CNPJ simulator does.
 
-    With ``strict=True`` the input must match what the Receita Federal
-    reference routines accept: lowercase letters are rejected instead of
-    normalized, and numeric CNPJs whose first 12 digits are all the same
-    (such as ``00.000.000/0000-00``) are rejected, like the official CNPJ
-    simulator does.
+    ``strict=False`` reproduces 0.1.x: lowercase letters are uppercased first
+    and only the check digits are verified, so every numeric CNPJ gets the
+    same result as in 0.1.x.
 
     >>> validate_cnpj("12.ABC.345/01DE-35")
     True
     >>> validate_cnpj("12.abc.345/01de-35")
-    True
-    >>> validate_cnpj("12.abc.345/01de-35", strict=True)
     False
+    >>> validate_cnpj("12.abc.345/01de-35", strict=False)
+    True
+    >>> validate_cnpj("00.000.000/0000-00")
+    False
+    >>> validate_cnpj("00.000.000/0000-00", strict=False)
+    True
     """
     cnpj = value.translate(_MASK) if strict else clean_cnpj(value)
     if not _CNPJ_RE.fullmatch(cnpj):
@@ -155,8 +159,8 @@ def generate_cnpj(*, alphanumeric: bool = False, formatted: bool = False) -> str
 
     With ``alphanumeric=True`` the first 12 characters are drawn from ``0-9``
     and ``A-Z`` and at least one of them is a letter. The result always passes
-    ``validate_cnpj(..., strict=True)``. Uses :mod:`random`, which is not
-    cryptographically secure.
+    :func:`validate_cnpj`. Uses :mod:`random`, which is not cryptographically
+    secure.
     """
     alphabet = _ALPHABET if alphanumeric else string.digits
     while True:

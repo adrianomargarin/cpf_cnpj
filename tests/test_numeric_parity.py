@@ -2,7 +2,9 @@
 
 ``tests/cpf_cnpj_0_1_4.py`` is the module exactly as released on PyPI in
 0.1.4. These tests feed thousands of numeric inputs (valid, invalid, masked,
-of every length) to both implementations and require identical results.
+of every length) to both implementations. With ``strict=False`` the results
+must be identical; with the strict default the only difference allowed is the
+documented one: repeated-digit CPFs and numeric CNPJ bases are rejected.
 """
 
 import importlib.util
@@ -23,6 +25,8 @@ from cpf_cnpj import (
 )
 
 DIGITS = "0123456789"
+CNPJ_MASK = str.maketrans("", "", "./-")
+CPF_MASK = str.maketrans("", "", ".-")
 
 
 def _load_0_1_4() -> ModuleType:
@@ -106,16 +110,34 @@ def test_inputs_cover_both_outcomes() -> None:
     assert sum(not OLD.Cpf(v).validate() for v in CPF_PLAIN) > 500
 
 
-def test_cnpj_validate_matches_0_1_4() -> None:
+def test_cnpj_validate_not_strict_matches_0_1_4() -> None:
     mismatches = []
     for value in CNPJ_PLAIN + CNPJ_MASKED:
         old, new = OLD.Cnpj(value), Cnpj(value)
         expected = old.validate()
-        if new.validate() != expected or validate_cnpj(value) != expected:
+        if new.validate(strict=False) != expected:
+            mismatches.append(value)
+        if validate_cnpj(value, strict=False) != expected:
             mismatches.append(value)
         if new.cnpj != old.cnpj:  # validate() stores the cleaned value
             mismatches.append(value)
     assert mismatches == []
+
+
+def test_cnpj_validate_strict_differs_only_on_repeated_digits() -> None:
+    mismatches = []
+    rejected = set()
+    for value in CNPJ_PLAIN + CNPJ_MASKED:
+        old_result = OLD.Cnpj(value).validate()
+        repeated = len(set(value.translate(CNPJ_MASK)[:12])) == 1
+        expected = old_result and not repeated
+        if old_result and repeated:
+            rejected.add(value.translate(CNPJ_MASK))
+        if Cnpj(value).validate() != expected or validate_cnpj(value) != expected:
+            mismatches.append(value)
+    assert mismatches == []
+    # All ten repeated-digit bases with valid check digits are in the inputs.
+    assert len(rejected) == 10
 
 
 def test_cnpj_helpers_match_0_1_4() -> None:
@@ -136,12 +158,29 @@ def test_cnpj_helpers_match_0_1_4() -> None:
     assert mismatches == []
 
 
-def test_cpf_matches_0_1_4() -> None:
+def test_cpf_validate_strict_differs_only_on_repeated_digits() -> None:
+    mismatches = []
+    rejected = set()
+    for value in CPF_PLAIN + CPF_MASKED:
+        old_result = OLD.Cpf(value).validate()
+        repeated = len(set(value.translate(CPF_MASK))) == 1
+        expected = old_result and not repeated
+        if old_result and repeated:
+            rejected.add(value.translate(CPF_MASK))
+        if Cpf(value).validate() != expected or validate_cpf(value) != expected:
+            mismatches.append(value)
+    assert mismatches == []
+    assert len(rejected) == 10
+
+
+def test_cpf_not_strict_matches_0_1_4() -> None:
     mismatches = []
     for value in CPF_PLAIN + CPF_MASKED:
         old, new = OLD.Cpf(value), Cpf(value)
         expected = old.validate()
-        if new.validate() != expected or validate_cpf(value) != expected:
+        if new.validate(strict=False) != expected:
+            mismatches.append(value)
+        if validate_cpf(value, strict=False) != expected:
             mismatches.append(value)
         if new.validate_size() != old.validate_size():
             mismatches.append(value)
@@ -161,6 +200,7 @@ def test_cpf_returns_false_where_0_1_4_raised(value: str) -> None:
     with pytest.raises(ValueError, match="invalid literal"):
         OLD.Cpf(value).validate()
     assert Cpf(value).validate() is False
+    assert Cpf(value).validate(strict=False) is False
 
 
 @pytest.mark.parametrize(
@@ -171,6 +211,7 @@ def test_cnpj_returns_false_where_0_1_4_raised(value: str) -> None:
     with pytest.raises(ValueError, match="invalid literal"):
         OLD.Cnpj(value).validate()
     assert Cnpj(value).validate() is False
+    assert Cnpj(value).validate(strict=False) is False
 
 
 def test_cnpj_with_letters_raised_in_0_1_4_and_now_validates() -> None:

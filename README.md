@@ -81,13 +81,15 @@ generate_cnpj(formatted=True)  # e.g. '63.500.264/3542-87'
 
 The same functions handle the alphanumeric CNPJ. The first 12 characters can be
 digits or letters `A`-`Z`; the last 2 (the check digits) are always digits.
-Lowercase letters are uppercased.
+Letters must be uppercase to validate, as the official rules require; the
+cleaning and formatting helpers uppercase them for you.
 
 ```python
 validate_cnpj("12.ABC.345/01DE-35")  # True
 validate_cnpj("12ABC34501DE35")  # True
-validate_cnpj("12.abc.345/01de-35")  # True
 validate_cnpj("12.ABC.345/01DE-36")  # False
+validate_cnpj("12.abc.345/01de-35")  # False (lowercase)
+validate_cnpj(clean_cnpj("12.abc.345/01de-35"))  # True
 
 clean_cnpj("12.abc.345/01de-35")  # '12ABC34501DE35'
 format_cnpj("12abc34501de35")  # '12.ABC.345/01DE-35'
@@ -100,25 +102,38 @@ generate_cnpj(alphanumeric=True, formatted=True)  # e.g. '5H.1OR.KVB/PLKG-42'
 not clean_cnpj("12.ABC.345/01DE-35").isdigit()  # True
 ```
 
-### Strict mode
+### Strict validation (default)
 
-By default `validate_cpf` and `validate_cnpj` only check the check digits, so
-every numeric document gets the same result as in 0.1.x. Pass `strict=True` to
-also apply the extra rules of the Receita Federal reference routines:
+`validate_cpf` and `validate_cnpj` follow the Receita Federal rules by default
+(`strict=True`). On top of the check digits they reject:
 
-| Input                                    | default | `strict=True` |
-| ---------------------------------------- | ------- | ------------- |
-| `12.abc.345/01de-35` (lowercase letters) | `True`  | `False`       |
-| `00.000.000/0000-00`                     | `True`  | `False`       |
-| `11.111.111/1111-80` (repeated digits)   | `True`  | `False`       |
-| `111.111.111-11` (CPF, repeated digits)  | `True`  | `False`       |
+- CNPJs with lowercase letters;
+- numeric CNPJs whose 12 base digits are all the same, including
+  `00.000.000/0000-00`;
+- CPFs whose 11 digits are all the same, such as `111.111.111-11`.
+
+These pass the checksum but are never issued. Pass `strict=False` to get the
+0.1.x behaviour, which only verifies the check digits and uppercases letters
+first:
+
+| Input                                    | default (strict) | `strict=False` |
+| ---------------------------------------- | ---------------- | -------------- |
+| `12.abc.345/01de-35` (lowercase letters) | `False`          | `True`         |
+| `00.000.000/0000-00`                     | `False`          | `True`         |
+| `11.111.111/1111-80` (repeated digits)   | `False`          | `True`         |
+| `111.111.111-11` (CPF, repeated digits)  | `False`          | `True`         |
+
+The legacy `Cpf(...).validate()` and `Cnpj(...).validate()` methods use the
+same default and accept the same `strict=False` keyword, so both APIs always
+agree.
 
 ### Input handling and errors
 
 - Cleaning only removes the mask characters (`.` and `-` for CPF; `.`, `/`
   and `-` for CNPJ) and uppercases ASCII letters in a CNPJ. Whitespace and any
   other character are kept, so call `.strip()` first if your input may have
-  them.
+  them. Validation does not clean letters: in strict mode a lowercase CNPJ is
+  invalid, so call `clean_cnpj()` first if you want to accept it.
 - `validate_cpf` and `validate_cnpj` never raise on a string: anything malformed
   returns `False`.
 - `format_*` and `calculate_*_check_digits` raise `ValueError` when the input
@@ -161,6 +176,8 @@ cnpj.cleaning()  # '97373439000100'
 cnpj.format()  # '97.373.439/0001-00'
 
 Cnpj("12.ABC.345/01DE-35").validate()  # True
+Cpf("111.111.111-11").validate()  # False
+Cpf("111.111.111-11").validate(strict=False)  # True, as in 0.1.x
 ```
 
 ## Migrating from 0.1.x
@@ -168,10 +185,15 @@ Cnpj("12.ABC.345/01DE-35").validate()  # True
 - Install `cpf-cnpj-br` instead of `cpf-cnpj` (see [Installation](#installation)).
 - Python 3.10 or newer is required. 0.1.4 only worked on Python 2: on
   Python 3, `import cpf_cnpj` failed with a circular `ImportError`.
-- Import paths, class names, method names and return types are unchanged, and
-  numeric CPFs and CNPJs get the same results as in 0.1.4. The test suite
-  checks thousands of inputs against the original 0.1.4 code.
-- Intended changes:
+- Import paths, class names, method names and return types are unchanged.
+- **Validation is strict by default.** `validate()`, `validate_cpf()` and
+  `validate_cnpj()` now reject CPFs with all digits the same, numeric CNPJs
+  whose 12 base digits are all the same (including `00.000.000/0000-00`) and
+  CNPJs with lowercase letters, all of which 0.1.4 accepted. Pass
+  `strict=False` to restore the 0.1.x behaviour: then every numeric CPF and
+  CNPJ gets the same result as in 0.1.4, which the test suite checks on
+  thousands of inputs against the original 0.1.4 code.
+- Other intended changes:
   - `Cnpj` accepts alphanumeric CNPJs, and `Cnpj.cleaning()` uppercases
     letters.
   - `validate()` returns `False` instead of raising `ValueError` when the

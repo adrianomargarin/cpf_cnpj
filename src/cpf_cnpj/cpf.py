@@ -64,20 +64,20 @@ def calculate_cpf_check_digits(base: str) -> str:
     return f"{first}{second}"
 
 
-def validate_cpf(value: str, *, strict: bool = False) -> bool:
+def validate_cpf(value: str, *, strict: bool = True) -> bool:
     """Return ``True`` if ``value`` is a valid CPF, with or without mask.
 
-    By default only the check digits are verified, exactly like 0.1.x did.
-    With ``strict=True`` CPFs made of a single repeated digit
-    (``000.000.000-00``, ``111.111.111-11``, ...) are rejected too: they pass
-    the checksum but are never issued.
+    By default (``strict=True``) CPFs made of a single repeated digit
+    (``000.000.000-00``, ``111.111.111-11``, ...) are rejected: they pass the
+    checksum but are never issued. ``strict=False`` only verifies the check
+    digits, exactly like 0.1.x did.
 
     >>> validate_cpf("010.787.400-89")
     True
     >>> validate_cpf("111.111.111-11")
-    True
-    >>> validate_cpf("111.111.111-11", strict=True)
     False
+    >>> validate_cpf("111.111.111-11", strict=False)
+    True
     """
     cpf = clean_cpf(value)
     if not _CPF_RE.fullmatch(cpf):
@@ -106,9 +106,9 @@ def format_cpf(value: str) -> str:
 def generate_cpf(*, formatted: bool = False) -> str:
     """Return a random valid CPF, meant for tests and fixtures.
 
-    It never returns a repeated-digit CPF, so the result also passes
-    ``validate_cpf(..., strict=True)``. Uses :mod:`random`, which is not
-    cryptographically secure.
+    It never returns a repeated-digit CPF, so the result always passes
+    :func:`validate_cpf`. Uses :mod:`random`, which is not cryptographically
+    secure.
     """
     while True:
         base = "".join(random.choices(string.digits, k=9))

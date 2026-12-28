@@ -98,9 +98,9 @@ OFFICIAL_INVALID = [
 ]
 
 # [RFB] Invalid in the reference routines, which reject lowercase letters and
-# the all-zero CNPJ. Here they are only rejected with strict=True: by default
-# letters are uppercased and numeric CNPJs keep their 0.1.x result.
-OFFICIAL_INVALID_ONLY_WHEN_STRICT = [
+# the all-zero CNPJ. Rejected by default here too; only strict=False (the 0.1.x
+# behaviour) uppercases letters and accepts them.
+OFFICIAL_INVALID_UNLESS_NOT_STRICT = [
     "1345c3A5000106",  # lowercase letter
     "12.ABc.345/01DE-35",  # lowercase letter
     "00000000000000",  # all zeros
@@ -121,7 +121,8 @@ def test_official_check_digit_errors(base: str) -> None:
 
 def test_lowercase_base_is_normalized_unlike_the_reference_routine() -> None:
     # [RFB] test.ts expects an error for "12ABc34501DE"; this library
-    # uppercases letters first (documented behaviour).
+    # uppercases letters when computing check digits (only validation rejects
+    # lowercase).
     assert calculate_cnpj_check_digits("12ABc34501DE") == "35"
 
 
@@ -137,10 +138,31 @@ def test_official_invalid(value: str, strict: bool) -> None:
     assert validate_cnpj(value, strict=strict) is False
 
 
-@pytest.mark.parametrize("value", OFFICIAL_INVALID_ONLY_WHEN_STRICT)
-def test_official_invalid_only_when_strict(value: str) -> None:
+@pytest.mark.parametrize("value", OFFICIAL_INVALID_UNLESS_NOT_STRICT)
+def test_official_invalid_unless_not_strict(value: str) -> None:
+    assert validate_cnpj(value) is False
     assert validate_cnpj(value, strict=True) is False
-    assert validate_cnpj(value) is True
+    assert validate_cnpj(value, strict=False) is True
+
+
+@pytest.mark.parametrize(
+    "value", ["12.abc.345/01de-35", "12abc34501de35", "12.ABC.345/01De-35"]
+)
+def test_lowercase_rejected_by_default(value: str) -> None:
+    assert validate_cnpj(value) is False
+    assert validate_cnpj(value, strict=False) is True
+    # Cleaning and formatting still uppercase.
+    assert clean_cnpj(value) == "12ABC34501DE35"
+    assert format_cnpj(value) == "12.ABC.345/01DE-35"
+
+
+@pytest.mark.parametrize("digit", list(string.digits))
+def test_repeated_numeric_base_rejected_by_default(digit: str) -> None:
+    base = digit * 12
+    cnpj = base + calculate_cnpj_check_digits(base)
+    assert validate_cnpj(cnpj) is False
+    assert validate_cnpj(format_cnpj(cnpj)) is False
+    assert validate_cnpj(cnpj, strict=False) is True
 
 
 def test_faq_q14_character_values() -> None:
@@ -188,14 +210,14 @@ def test_faq_q23_example_1_has_illustrative_check_digits() -> None:
     assert validate_cnpj("AA345678/0003-86")
 
 
-def test_simulator_rejects_repeated_numeric_base_only_when_strict() -> None:
+def test_simulator_rejects_repeated_numeric_base() -> None:
     # [SIM] rejects numeric CNPJs whose 12 base digits are all the same.
     assert calculate_cnpj_check_digits("111111111111") == "80"
-    assert validate_cnpj("11.111.111/1111-80") is True
-    assert validate_cnpj("11.111.111/1111-80", strict=True) is False
+    assert validate_cnpj("11.111.111/1111-80") is False
+    assert validate_cnpj("11.111.111/1111-80", strict=False) is True
     # Repeated letters are not a numeric base, so they stay valid.
     letters = "AAAAAAAAAAAA" + calculate_cnpj_check_digits("AAAAAAAAAAAA")
-    assert validate_cnpj(letters, strict=True) is True
+    assert validate_cnpj(letters) is True
 
 
 # --- Numeric CNPJs ------------------------------------------------------------
@@ -207,7 +229,7 @@ def test_simulator_rejects_repeated_numeric_base_only_when_strict() -> None:
 )
 def test_numeric_valid(value: str) -> None:
     assert validate_cnpj(value)
-    assert validate_cnpj(value, strict=True)
+    assert validate_cnpj(value, strict=False)
 
 
 @pytest.mark.parametrize(
@@ -226,6 +248,7 @@ def test_numeric_valid(value: str) -> None:
 )
 def test_numeric_invalid(value: str) -> None:
     assert not validate_cnpj(value)
+    assert not validate_cnpj(value, strict=False)
 
 
 def test_any_wrong_check_digit_is_rejected() -> None:

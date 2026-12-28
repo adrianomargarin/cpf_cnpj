@@ -24,7 +24,7 @@ REPEATED = [digit * 11 for digit in "0123456789"]
 )
 def test_valid(value: str) -> None:
     assert validate_cpf(value)
-    assert validate_cpf(value, strict=True)
+    assert validate_cpf(value, strict=False)
 
 
 @pytest.mark.parametrize(
@@ -46,14 +46,16 @@ def test_valid(value: str) -> None:
 )
 def test_invalid(value: str) -> None:
     assert not validate_cpf(value)
-    assert not validate_cpf(value, strict=True)
+    assert not validate_cpf(value, strict=False)
 
 
 @pytest.mark.parametrize("value", REPEATED)
-def test_repeated_digits_rejected_only_when_strict(value: str) -> None:
+def test_repeated_digits_rejected_by_default(value: str) -> None:
     # They pass the checksum (and passed in 0.1.x), but are never issued.
-    assert validate_cpf(value) is True
+    assert validate_cpf(value) is False
     assert validate_cpf(value, strict=True) is False
+    assert validate_cpf(f"{value[:3]}.{value[3:6]}.{value[6:9]}-{value[9:]}") is False
+    assert validate_cpf(value, strict=False) is True
 
 
 @pytest.mark.parametrize(
