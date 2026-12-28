@@ -3,7 +3,7 @@ requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [project]
-name = "cpf-cnpj"
+name = "cpf-cnpj-br"
 version = "1.0.0"
 description = "Validate, clean, format and generate Brazilian CPF and CNPJ numbers, including the new alphanumeric CNPJ."
 readme = "README.md"
