@@ -2,9 +2,11 @@
 
 New code should prefer the functions exported by :mod:`cpf_cnpj`
 (:func:`~cpf_cnpj.validate_cpf`, :func:`~cpf_cnpj.validate_cnpj`, ...). These
-classes keep the 0.1.x names, signatures and return types, and give the same
-results as 0.1.x for numeric documents. On top of that, :class:`Cnpj` now
-understands the alphanumeric CNPJ.
+classes keep the 0.1.x names, signatures and return types, and :class:`Cnpj`
+now understands the alphanumeric CNPJ.
+
+``validate()`` follows the same strict rules as the functions by default.
+Pass ``strict=False`` to get the 0.1.x result.
 """
 
 from cpf_cnpj._mod11 import check_digit
@@ -44,13 +46,15 @@ class Cnpj:
         """
         return str(_weighted_digit(self.cleaning(), _SECOND_WEIGHTS))
 
-    def validate(self) -> bool:
-        """Return ``True`` if the CNPJ is valid.
+    def validate(self, *, strict: bool = True) -> bool:
+        """Return ``True`` if the CNPJ is valid, like :func:`~cpf_cnpj.validate_cnpj`.
 
-        As in 0.1.x, the cleaned value is stored back in :attr:`cnpj`.
+        ``strict=False`` gives the 0.1.x result. As in 0.1.x, the cleaned
+        value is stored back in :attr:`cnpj`.
         """
+        valid = validate_cnpj(self.cnpj, strict=strict)
         self.cnpj = self.cleaning()
-        return validate_cnpj(self.cnpj)
+        return valid
 
     def cleaning(self) -> str:
         """Return the CNPJ without ``.``, ``/`` and ``-``, letters uppercased."""
@@ -76,9 +80,12 @@ class Cpf:
         """Return ``True`` if the cleaned CPF has 11 characters."""
         return len(self.cleaning()) == 11
 
-    def validate(self) -> bool:
-        """Return ``True`` if the CPF is valid."""
-        return validate_cpf(self.cpf)
+    def validate(self, *, strict: bool = True) -> bool:
+        """Return ``True`` if the CPF is valid, like :func:`~cpf_cnpj.validate_cpf`.
+
+        ``strict=False`` gives the 0.1.x result.
+        """
+        return validate_cpf(self.cpf, strict=strict)
 
     def cleaning(self) -> str:
         """Return the CPF without ``.`` and ``-``."""
