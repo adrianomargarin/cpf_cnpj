@@ -1,7 +1,7 @@
 # cpf_cnpj
 
 [![CI](https://github.com/adrianomargarin/cpf_cnpj/actions/workflows/ci.yml/badge.svg)](https://github.com/adrianomargarin/cpf_cnpj/actions/workflows/ci.yml)
-![Python](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-blue)
+![Python](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13%20%7C%203.14-blue)
 ![Typed: mypy strict](https://img.shields.io/badge/typed-mypy%20strict-blue)
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)

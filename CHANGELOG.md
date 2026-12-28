@@ -38,7 +38,7 @@ package is still `cpf_cnpj`).
 
 - `pyproject.toml` with hatchling replaces `setup.py` and `requirements.txt`.
 - ruff, mypy (strict), pytest with 100% coverage, commitizen and pre-commit.
-- GitHub Actions: CI on Python 3.10-3.13, manual version bump and manual PyPI
+- GitHub Actions: CI on Python 3.10-3.14, manual version bump and manual PyPI
   release through trusted publishing.
 
 ## v0.1.4 (2014-05-13)
