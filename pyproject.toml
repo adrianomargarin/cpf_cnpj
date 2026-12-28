@@ -52,7 +52,7 @@ dev = [
 Homepage = "https://github.com/adrianomargarin/cpf_cnpj"
 Repository = "https://github.com/adrianomargarin/cpf_cnpj"
 Issues = "https://github.com/adrianomargarin/cpf_cnpj/issues"
-Changelog = "https://github.com/adrianomargarin/cpf_cnpj/blob/master/CHANGELOG.md"
+Changelog = "https://github.com/adrianomargarin/cpf_cnpj/blob/main/CHANGELOG.md"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/cpf_cnpj"]
