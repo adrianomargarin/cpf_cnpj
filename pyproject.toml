@@ -61,8 +61,13 @@ include = ["src/cpf_cnpj", "tests", "CHANGELOG.md", "README.md", "LICENSE"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
-testpaths = ["tests"]
-addopts = ["--cov", "--cov-report=term-missing", "--strict-markers"]
+testpaths = ["src", "tests"]
+addopts = [
+    "--doctest-modules",
+    "--cov",
+    "--cov-report=term-missing",
+    "--strict-markers",
+]
 
 [tool.coverage.run]
 branch = true
@@ -77,6 +82,8 @@ python_version = "3.10"
 strict = true
 mypy_path = "src"
 files = ["src", "tests"]
+# Verbatim copy of the untyped 0.1.4 module, used only by the parity tests.
+exclude = ["^tests/cpf_cnpj_0_1_4\\.py$"]
 
 [tool.commitizen]
 name = "cz_conventional_commits"
@@ -91,6 +98,8 @@ update_changelog_on_bump = true
 src = ["src"]
 line-length = 88
 target-version = "py310"
+# Verbatim copy of the 0.1.4 module, used only by the parity tests.
+extend-exclude = ["tests/cpf_cnpj_0_1_4.py"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "C4", "PT", "RUF"]

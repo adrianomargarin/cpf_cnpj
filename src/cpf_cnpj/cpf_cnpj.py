@@ -1,102 +1,94 @@
-# -*- coding:utf-8 -*-
+"""The original 0.1.x class-based API, kept for backward compatibility.
 
-class Cnpj(object):
+New code should prefer the functions exported by :mod:`cpf_cnpj`
+(:func:`~cpf_cnpj.validate_cpf`, :func:`~cpf_cnpj.validate_cnpj`, ...). These
+classes keep the 0.1.x names, signatures and return types, and give the same
+results as 0.1.x for numeric documents. On top of that, :class:`Cnpj` now
+understands the alphanumeric CNPJ.
+"""
 
-    def __init__(self, cnpj):
-        """
-        Class to interact with cnpj brazilian numbers
-        """
+from cpf_cnpj._mod11 import check_digit
+from cpf_cnpj.cnpj import (
+    _FIRST_WEIGHTS,
+    _SECOND_WEIGHTS,
+    _weighted_digit,
+    clean_cnpj,
+    validate_cnpj,
+)
+from cpf_cnpj.cpf import clean_cpf, validate_cpf
+
+__all__ = ["Cnpj", "Cpf"]
+
+
+class Cnpj:
+    """A CNPJ, numeric or alphanumeric, with or without mask."""
+
+    def __init__(self, cnpj: str) -> None:
         self.cnpj = cnpj
 
-    def calculating_digit(self, result):
-        result = result % 11
-        if result < 2:
-            digit = 0
-        else:
-            digit = 11 - result
-        return str(digit)
+    def calculating_digit(self, result: int) -> str:
+        """Turn a weighted sum into a check digit (modulo 11 rule)."""
+        return str(check_digit(result))
 
-    def calculating_first_digit(self):
-        one_validation_list = [5, 4, 3, 2, 9, 8, 7, 6, 5, 4 , 3, 2]
-        result = 0
-        pos = 0
-        for number in self.cnpj:
-            try:
-                one_validation_list[pos]
-            except IndexError:
-                break
-            result += int(number) * int(one_validation_list[pos])
-            pos += 1
-        return self.calculating_digit(result)
+    def calculating_first_digit(self) -> str:
+        """Compute the first check digit from the first 12 characters.
 
-    def calculating_second_digit(self):
-        two_validation_list = [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]
-        result = 0
-        pos = 0
-        for number in self.cnpj:
-            try:
-                two_validation_list[pos]
-            except IndexError:
-                break
-            result += int(number) * int(two_validation_list[pos])
-            pos += 1
-        return self.calculating_digit(result)
-
-    def validate(self):
+        :raises ValueError: on a character outside ``0-9`` and ``A-Z``.
         """
-        Method to validate brazilian cnpjs
+        return str(_weighted_digit(self.cleaning(), _FIRST_WEIGHTS))
+
+    def calculating_second_digit(self) -> str:
+        """Compute the second check digit from the first 13 characters.
+
+        :raises ValueError: on a character outside ``0-9`` and ``A-Z``.
+        """
+        return str(_weighted_digit(self.cleaning(), _SECOND_WEIGHTS))
+
+    def validate(self) -> bool:
+        """Return ``True`` if the CNPJ is valid.
+
+        As in 0.1.x, the cleaned value is stored back in :attr:`cnpj`.
         """
         self.cnpj = self.cleaning()
+        return validate_cnpj(self.cnpj)
 
-        if len(self.cnpj) != 14:
-            return False
+    def cleaning(self) -> str:
+        """Return the CNPJ without ``.``, ``/`` and ``-``, letters uppercased."""
+        return clean_cnpj(self.cnpj)
 
-        checkers = self.cnpj[-2:]
+    def format(self) -> str:
+        """Return the CNPJ masked as ``XX.XXX.XXX/XXXX-DD``.
 
-        digit_one = self.calculating_first_digit()
-        digit_two = self.calculating_second_digit()
-
-        return bool(checkers == digit_one + digit_two)
-
-    def cleaning(self):
-        return self.cnpj.replace('-', '').replace('.', '').replace('/', '')
-
-    def format(self):
+        Like 0.1.x it does not validate anything; use
+        :func:`cpf_cnpj.format_cnpj` if you want an error on bad input.
         """
-        Method to format cnpj numbers.
-        """
-        return '%s.%s.%s/%s-%s' % (self.cnpj[0:2], self.cnpj[2:5],
-            self.cnpj[5:8], self.cnpj[8:12], self.cnpj[12:14])
+        cnpj = self.cleaning()
+        return f"{cnpj[0:2]}.{cnpj[2:5]}.{cnpj[5:8]}/{cnpj[8:12]}-{cnpj[12:14]}"
 
-class Cpf(object):
 
-    def __init__(self, cpf):
+class Cpf:
+    """A CPF, with or without mask."""
+
+    def __init__(self, cpf: str) -> None:
         self.cpf = cpf
 
-    def validate_size(self):
+    def validate_size(self) -> bool:
+        """Return ``True`` if the cleaned CPF has 11 characters."""
+        return len(self.cleaning()) == 11
+
+    def validate(self) -> bool:
+        """Return ``True`` if the CPF is valid."""
+        return validate_cpf(self.cpf)
+
+    def cleaning(self) -> str:
+        """Return the CPF without ``.`` and ``-``."""
+        return clean_cpf(self.cpf)
+
+    def format(self) -> str:
+        """Return the CPF masked as ``XXX.XXX.XXX-XX``.
+
+        Like 0.1.x it does not validate anything; use
+        :func:`cpf_cnpj.format_cpf` if you want an error on bad input.
+        """
         cpf = self.cleaning()
-        if len(cpf) > 11 or len(cpf) < 11:
-            return False
-        return True
-
-    def validate(self):
-        if self.validate_size():
-            digit_1 = 0
-            digit_2 = 0
-            i = 0
-            cpf = self.cleaning()
-            while i < 10:
-                digit_1 = ((digit_1 + (int(cpf[i]) * (11-i-1))) % 11
-                    if i < 9 else digit_1)
-                digit_2 = (digit_2 + (int(cpf[i]) * (11-i))) % 11
-                i += 1
-            return ((int(cpf[9]) == (11 - digit_1 if digit_1 > 1 else 0)) and
-                    (int(cpf[10]) == (11 - digit_2 if digit_2 > 1 else 0)))
-        return False
-
-    def cleaning(self):
-        return self.cpf.replace('.', '').replace('-', '')
-
-    def format(self):
-        return '%s.%s.%s-%s' % (
-            self.cpf[0:3], self.cpf[3:6], self.cpf[6:9], self.cpf[9:11])
+        return f"{cpf[0:3]}.{cpf[3:6]}.{cpf[6:9]}-{cpf[9:11]}"
